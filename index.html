@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>참새 시뮬레이터 — Google AI Studio(Gemini)로 만든 동화 마을 비행 3D 게임</title>
+<meta name="description" content="다락방을 탈출한 참새가 동화풍 유럽 마을을 날며 빵 부스러기 모으기, 종 울리기, 편지 배달 미션을 수행하는 3D 비행 게임. Gemini가 새 모험과 참새 일기를 써 줍니다. 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="참새 시뮬레이터, 새 비행 게임, 3D 비행 게임, Three.js 게임, 웹 게임, 동화 마을, Google AI Studio, Gemini API, AI 게임, sparrow simulator, bird flight game">
+<link rel="canonical" href="https://djai32521.github.io/Sparrow_Sim/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="참새 시뮬레이터 — 동화 마을을 나는 3D 비행 게임">
+<meta property="og:description" content="다락방을 탈출해 동화 마을 하늘로! Gemini가 미션과 참새 일기를 만들어 줍니다.">
+<meta property="og:url" content="https://djai32521.github.io/Sparrow_Sim/">
+<meta property="og:image" content="https://djai32521.github.io/Sparrow_Sim/og.png">
+<meta name="theme-color" content="#f4a259">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"참새 시뮬레이터 (Sparrow Sim)","url":"https://djai32521.github.io/Sparrow_Sim/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"Flight adventure","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"Three.js 3D 비행 게임. Google AI Studio의 Gemini API가 미션 체인과 참새 일기를 생성합니다."}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="cv" aria-label="game"></canvas>
+
+<header class="top">
+  <div class="brand"><span class="logo">🐦</span><div><b data-i18n="appName">참새 시뮬레이터</b><small data-i18n="tagline">Google AI Studio · Gemini로 만든 동화 마을 비행 게임</small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<div id="hud" class="hud" hidden>
+  <div class="mission card" id="mission">
+    <div class="mhead"><span id="mStep" class="step">1/5</span><b id="mTitle"></b></div>
+    <p id="mStory"></p>
+    <div class="prog"><i id="mBar"></i></div>
+    <small id="mProg"></small>
+  </div>
+  <div class="gauges">
+    <div class="g"><span data-i18n="time">시간</span><b id="hTime">0:00</b></div>
+    <div class="g"><span data-i18n="alt">고도</span><b id="hAlt">0</b></div>
+    <div class="g"><span data-i18n="stamina">기운</span><div class="stam"><i id="hStam"></i></div></div>
+  </div>
+  <div class="compass" id="compass"><div class="arrow" id="arrow">▲</div><small id="dist">—</small></div>
+  <div class="hint" id="hint" data-i18n="hint">←→ 방향 · ↑↓ 오르내리기 · Space 날갯짓(가속)</div>
+</div>
+
+<div class="pad" id="pad" hidden>
+  <button data-d="up">▲</button><button data-d="left">◀</button><button data-d="right">▶</button><button data-d="down">▼</button>
+  <button data-d="flap" class="flap" data-i18n="flap">파닥</button>
+</div>
+
+<section id="startScr" class="overlay">
+  <div class="panel">
+    <div class="kick" data-i18n="kick">AI STUDIO 앱 · 3D 비행 어드벤처</div>
+    <h1 data-i18n="heroTitle">다락방을 탈출한<br><em>작은 참새</em>의 모험</h1>
+    <p class="muted" data-i18n="heroSub">동그란 창문으로 다락방을 빠져나와 동화풍 유럽 마을 하늘을 날아 보세요. 미션 이야기와 마지막 참새 일기는 Gemini가 써 줍니다.</p>
+    <div class="brief card">
+      <div class="head"><h3 id="advTitle"></h3><span id="srcTag" class="tag"></span></div>
+      <p id="advIntro" class="briefing"></p>
+      <ol id="missionPreview" class="preview"></ol>
+    </div>
+    <div class="gen">
+      <input id="themeIn" data-i18n-ph="themePh" placeholder="모험 테마 (예: 마을 축제 전날, 잃어버린 반지)">
+      <button id="genBtn" class="ghost" data-i18n="genAdv">✨ AI로 새 모험 만들기</button>
+    </div>
+    <div class="row"><button id="startBtn" class="primary big" data-i18n="start">🪶 날아오르기</button></div>
+    <ul class="howto">
+      <li data-i18n="how1">⬅️➡️ 방향 전환 · ⬆️⬇️ 상승/하강</li>
+      <li data-i18n="how2">␣ Space 날갯짓 = 가속 (기운 소모)</li>
+      <li data-i18n="how3">🧭 화살표가 다음 목표를 가리켜요</li>
+      <li data-i18n="how4">📱 모바일은 화면 패드 + 파닥 버튼</li>
+    </ul>
+  </div>
+</section>
+
+<section id="endScr" class="overlay" hidden>
+  <div class="panel">
+    <div class="kick" data-i18n="adventureDone">모험 완료!</div>
+    <h1 id="endTime">0:00</h1>
+    <div class="stars" id="stars">★★★</div>
+    <div class="kpis" id="endKpis"></div>
+    <div class="card report">
+      <div class="head"><h3 data-i18n="diaryTitle">📖 오늘의 참새 일기</h3><button id="diaryBtn" class="primary sm" data-i18n="genDiary">일기 쓰기</button></div>
+      <div id="diary" class="muted" data-i18n="diaryEmpty">버튼을 누르면 Gemini가 오늘 비행을 참새의 시점으로 동화처럼 기록해 줍니다.</div>
+    </div>
+    <div class="row"><button id="againBtn" class="primary big" data-i18n="again">🔁 다시 날기</button><button id="freeBtn" class="ghost big" data-i18n="free">🌤️ 자유 비행</button></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i18n="foot">API 키는 이 브라우저(localStorage)에만 저장되며 Google Gemini API 외 어디에도 전송되지 않습니다.</span>
+  <a href="https://github.com/djai32521/Sparrow_Sim" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp">Google AI Studio(aistudio.google.com) → Get API key에서 무료로 발급받을 수 있습니다. 키가 없어도 기본 모험으로 플레이할 수 있어요.</p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span><input id="modelIn" placeholder="gemini-2.5-flash"></label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<div id="pop" class="pop"></div>
+<div id="flash" class="flash"></div>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
